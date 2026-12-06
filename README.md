@@ -6,6 +6,25 @@ Funciona en un PC con Windows y, en la misma red, desde cualquier celular con na
 > **Proyecto de ejemplo.** «MONQUIN» es solo el nombre del programa: el nombre del negocio, la moneda y el logo
 > se cambian sin tocar el código (ver [Adaptarlo a tu negocio](#adaptarlo-a-tu-negocio)).
 
+![Pantalla de venta](docs/capturas/venta.png)
+
+<table>
+  <tr>
+    <td><img src="docs/capturas/informes.png" alt="Informes con gráfica de ventas"></td>
+    <td><img src="docs/capturas/ticket.png" alt="Vista previa de un ticket"></td>
+  </tr>
+  <tr>
+    <td align="center">Informes</td>
+    <td align="center">Ticket</td>
+  </tr>
+</table>
+
+**En el celular** (acceso, venta, inventario e informes):
+
+![Versión para celulares](docs/capturas/movil.png)
+
+<sub>Capturas con datos de ejemplo (`cargo run -p monquin-core --example sembrar_demo`, ver [Pruebas](#pruebas)).</sub>
+
 | | |
 |---|---|
 | Lenguaje | Rust (workspace con 3 crates) |
@@ -91,6 +110,14 @@ cargo test --workspace
 
 La prueba de extremo a extremo (`crates/core/tests/flujo_ventas.rs`) necesita una base de datos **vacía** para pruebas
 en `MONQUIN_TEST_DATABASE_URL`; sin ella se omite. ⚠️ Borra todos sus datos, así que nunca uses la base real.
+
+Para probar el programa con datos de ejemplo (16 productos, 3 usuarios y 30 días de ventas) en esa misma base de pruebas:
+
+```powershell
+cargo run -p monquin-core --example sembrar_demo
+```
+
+Usuarios de ejemplo: **Laura** (administradora, PIN `1357`), **Carlos** (`2468`) y **Sofía** (`8642`).
 
 ## Adaptarlo a tu negocio
 
