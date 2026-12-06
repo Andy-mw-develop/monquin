@@ -1,0 +1,350 @@
+// Pantalla de acceso: elegir usuario y escribir el PIN.
+// La primera vez pide crear el usuario administrador.
+import { LineEdit } from "std-widgets.slint";
+import { Tema } from "../tema.slint";
+import { Tienda } from "../tienda.slint";
+import { Boton, Campo, Insignia } from "../componentes.slint";
+
+component Tecla inherits Rectangle {
+    in property <string> texto;
+    in property <bool> primario;
+    callback clicked();
+
+    height: 58px;
+    horizontal-stretch: 1;
+    preferred-width: 100px;
+    border-radius: 12px;
+    background: root.primario ? (ta.has-hover ? Tema.acento-hover : Tema.acento)
+        : (ta.has-hover ? Tema.tarjeta-hover : Tema.tarjeta);
+    border-width: root.primario ? 0px : 1px;
+    border-color: Tema.borde;
+
+    Text {
+        width: parent.width;
+        height: parent.height;
+        text: root.texto;
+        color: Tema.texto;
+        font-size: root.texto.character-count > 1 ? 15px : 22px;
+        font-weight: 700;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+component TarjetaUsuario inherits Rectangle {
+    in property <string> nombre;
+    in property <string> inicial;
+    in property <string> rol;
+    in property <bool> admin;
+    callback clicked();
+
+    height: 64px;
+    border-radius: 12px;
+    background: ta.has-hover ? Tema.tarjeta-hover : Tema.tarjeta;
+    border-width: 1px;
+    border-color: ta.has-hover ? Tema.acento : Tema.borde;
+    animate background, border-color { duration: 120ms; }
+
+    HorizontalLayout {
+        padding: 12px;
+        spacing: 14px;
+        Rectangle {
+            width: 40px;
+            height: 40px;
+            border-radius: 20px;
+            background: root.admin ? Tema.degradado : Tema.tarjeta-hover;
+            Text {
+                width: parent.width;
+                height: parent.height;
+                text: root.inicial;
+                color: #ffffff;
+                font-size: 18px;
+                font-weight: 800;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: root.nombre;
+            color: Tema.texto;
+            font-size: 17px;
+            font-weight: 700;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        VerticalLayout {
+            alignment: center;
+            Insignia {
+                texto: root.rol;
+                tono: root.admin ? Tema.acento-2 : Tema.texto-suave;
+                fondo: root.admin ? Tema.acento-2-suave : Tema.tarjeta-hover;
+            }
+        }
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component PantallaAcceso inherits Rectangle {
+    background: Tema.fondo;
+
+    property <int> sel: -1;
+    property <string> sel-nombre;
+    property <string> pin;
+    property <string> n-nombre;
+    property <string> n-pin;
+    property <string> n-pin2;
+    property <bool> sel-admin;
+    property <bool> recuperando;
+    property <string> r-codigo;
+    property <string> r-pin;
+    property <string> r-pin2;
+
+    function recuperar() {
+        if (Tienda.recuperar-pin(root.sel, root.r-codigo, root.r-pin, root.r-pin2)) {
+            root.sel = -1;
+            root.recuperando = false;
+            root.r-codigo = "";
+        }
+        root.r-pin = "";
+        root.r-pin2 = "";
+    }
+
+    function entrar() {
+        if (Tienda.iniciar-sesion(root.sel, root.pin)) {
+            root.sel = -1;
+        }
+        root.pin = "";
+    }
+
+    function tecla(n: string) {
+        if (root.pin.character-count < 8) {
+            root.pin = root.pin + n;
+        }
+    }
+
+    // Bloquea los clics a la aplicación que hay detrás.
+    TouchArea { }
+
+    VerticalLayout {
+        alignment: center;
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 460px;
+                background: Tema.panel;
+                border-radius: 20px;
+                border-width: 1px;
+                border-color: Tema.borde;
+                drop-shadow-blur: 40px;
+                drop-shadow-color: #00000080;
+
+                VerticalLayout {
+                    padding: 30px;
+                    spacing: 16px;
+
+                    VerticalLayout {
+                        spacing: 12px;
+                        padding-bottom: 6px;
+                        HorizontalLayout {
+                            alignment: center;
+                            Image {
+                                source: Tienda.logo;
+                                height: 64px;
+                                image-fit: contain;
+                            }
+                        }
+                        Text {
+                            text: !Tienda.hay-usuarios ? "Primer arranque"
+                                : root.sel < 0 ? "¿Quién va a usar la caja?"
+                                : root.recuperando ? "Recuperar el PIN de " + root.sel-nombre : "Hola, " + root.sel-nombre;
+                            color: Tema.texto-suave;
+                            font-size: 14px;
+                            horizontal-alignment: center;
+                        }
+                    }
+                    // --- Primer arranque: crear el administrador ---
+                    if !Tienda.hay-usuarios : VerticalLayout {
+                        spacing: 14px;
+                        Text {
+                            text: "Crea tu usuario de administrador. Con él podrás añadir empleados, ver informes y cambiar los ajustes.";
+                            color: Tema.texto-suave;
+                            font-size: 13px;
+                            wrap: word-wrap;
+                        }
+                        Campo {
+                            etiqueta: "Tu nombre";
+                            ayuda: "Ej. Carlos";
+                            texto <=> root.n-nombre;
+                            init => { self.focus(); }
+                        }
+                        HorizontalLayout {
+                            spacing: 12px;
+                            Campo {
+                                etiqueta: "PIN (4 a 8 números)";
+                                ayuda: "••••";
+                                ocultar: true;
+                                texto <=> root.n-pin;
+                            }
+                            Campo {
+                                etiqueta: "Repite el PIN";
+                                ayuda: "••••";
+                                ocultar: true;
+                                texto <=> root.n-pin2;
+                                aceptado => {
+                                    if (Tienda.crear-primer-admin(root.n-nombre, root.n-pin, root.n-pin2)) {
+                                        root.n-pin = "";
+                                        root.n-pin2 = "";
+                                    }
+                                }
+                            }
+                        }
+                        Boton {
+                            texto: "Crear y entrar";
+                            primario: true;
+                            min-height: 48px;
+                            clicked => {
+                                if (Tienda.crear-primer-admin(root.n-nombre, root.n-pin, root.n-pin2)) {
+                                    root.n-pin = "";
+                                    root.n-pin2 = "";
+                                }
+                            }
+                        }
+                    }
+
+                    // --- Elegir usuario ---
+                    if Tienda.hay-usuarios && root.sel < 0 : VerticalLayout {
+                        spacing: 10px;
+                        for u in Tienda.usuarios : TarjetaUsuario {
+                            nombre: u.nombre;
+                            inicial: u.inicial;
+                            rol: u.rol;
+                            admin: u.admin;
+                            clicked => {
+                                root.sel = u.id;
+                                root.sel-nombre = u.nombre;
+                                root.sel-admin = u.admin;
+                                root.recuperando = false;
+                                root.pin = "";
+                            }
+                        }
+                    }
+
+                    // --- PIN ---
+                    if Tienda.hay-usuarios && root.sel >= 0 && !root.recuperando : VerticalLayout {
+                        spacing: 12px;
+                        LineEdit {
+                            height: 52px;
+                            font-size: 22px;
+                            horizontal-alignment: center;
+                            placeholder-text: "Escribe tu PIN";
+                            input-type: password;
+                            text <=> root.pin;
+                            init => { self.focus(); }
+                            accepted => { root.entrar(); }
+                        }
+                        GridLayout {
+                            spacing: 10px;
+                            Row {
+                                Tecla { texto: "1"; clicked => { root.tecla("1"); } }
+                                Tecla { texto: "2"; clicked => { root.tecla("2"); } }
+                                Tecla { texto: "3"; clicked => { root.tecla("3"); } }
+                            }
+                            Row {
+                                Tecla { texto: "4"; clicked => { root.tecla("4"); } }
+                                Tecla { texto: "5"; clicked => { root.tecla("5"); } }
+                                Tecla { texto: "6"; clicked => { root.tecla("6"); } }
+                            }
+                            Row {
+                                Tecla { texto: "7"; clicked => { root.tecla("7"); } }
+                                Tecla { texto: "8"; clicked => { root.tecla("8"); } }
+                                Tecla { texto: "9"; clicked => { root.tecla("9"); } }
+                            }
+                            Row {
+                                Tecla { texto: "Borrar"; clicked => { root.pin = ""; } }
+                                Tecla { texto: "0"; clicked => { root.tecla("0"); } }
+                                Tecla { texto: "Entrar"; primario: true; clicked => { root.entrar(); } }
+                            }
+                        }
+                        HorizontalLayout {
+                            spacing: 10px;
+                            Boton {
+                                horizontal-stretch: 1;
+                                texto: "← Otro usuario";
+                                clicked => {
+                                    root.sel = -1;
+                                    root.pin = "";
+                                }
+                            }
+                            if root.sel-admin : Boton {
+                                horizontal-stretch: 1;
+                                texto: "¿Olvidaste tu PIN?";
+                                clicked => {
+                                    root.pin = "";
+                                    root.r-codigo = "";
+                                    root.recuperando = true;
+                                }
+                            }
+                        }
+                    }
+
+                    // --- Recuperar el PIN de un administrador ---
+                    if Tienda.hay-usuarios && root.sel >= 0 && root.recuperando : VerticalLayout {
+                        spacing: 14px;
+                        Text {
+                            text: "Escribe el código de recuperación que apuntaste (formato ABCD-EFGH-…) y elige un PIN nuevo. El código solo sirve una vez: después te daremos otro.";
+                            color: Tema.texto-suave;
+                            font-size: 13px;
+                            wrap: word-wrap;
+                        }
+                        Campo {
+                            etiqueta: "Código de recuperación";
+                            ayuda: "XXXX-XXXX-XXXX-XXXX";
+                            texto <=> root.r-codigo;
+                            init => { self.focus(); }
+                        }
+                        HorizontalLayout {
+                            spacing: 12px;
+                            Campo {
+                                etiqueta: "PIN nuevo";
+                                ayuda: "••••";
+                                ocultar: true;
+                                texto <=> root.r-pin;
+                            }
+                            Campo {
+                                etiqueta: "Repite el PIN";
+                                ayuda: "••••";
+                                ocultar: true;
+                                texto <=> root.r-pin2;
+                                aceptado => { root.recuperar(); }
+                            }
+                        }
+                        HorizontalLayout {
+                            spacing: 10px;
+                            Boton {
+                                horizontal-stretch: 1;
+                                texto: "← Volver";
+                                clicked => { root.recuperando = false; }
+                            }
+                            Boton {
+                                horizontal-stretch: 1;
+                                texto: "Cambiar PIN y entrar";
+                                primario: true;
+                                clicked => { root.recuperar(); }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

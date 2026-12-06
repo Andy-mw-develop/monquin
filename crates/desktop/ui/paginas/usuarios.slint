@@ -1,0 +1,286 @@
+// Gestión de usuarios (empleados) y sus PIN.
+import { CheckBox, ListView } from "std-widgets.slint";
+import { Tema } from "../tema.slint";
+import { Tienda } from "../tienda.slint";
+import { Boton, Tarjeta, Campo, Modal, Insignia } from "../componentes.slint";
+
+export component PaginaUsuarios inherits Rectangle {
+    property <bool> editando;
+    property <bool> borrando;
+    property <int> sel-id: -1;
+    property <string> f-nombre;
+    property <bool> f-admin;
+    property <string> f-pin;
+    property <string> f-pin2;
+
+    VerticalLayout {
+        padding: 26px;
+        spacing: 16px;
+
+        HorizontalLayout {
+            spacing: 12px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 4px;
+                Text {
+                    text: "Usuarios";
+                    color: Tema.texto;
+                    font-size: 28px;
+                    font-weight: 800;
+                }
+                Text {
+                    text: "Cada empleado entra con su PIN y queda anotado quién hace cada venta.";
+                    color: Tema.texto-suave;
+                    font-size: 13px;
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                Boton {
+                    texto: "+ Nuevo usuario";
+                    primario: true;
+                    clicked => {
+                        root.sel-id = -1;
+                        root.f-nombre = "";
+                        root.f-admin = false;
+                        root.f-pin = "";
+                        root.f-pin2 = "";
+                        root.editando = true;
+                    }
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 14px;
+            Tarjeta {
+                horizontal-stretch: 1;
+                relleno: 16px;
+                espacio: 4px;
+                Text { text: "ADMINISTRADOR"; color: Tema.acento-2; font-size: 11px; font-weight: 700; }
+                Text {
+                    text: "Todo: vender, inventario, anular tickets, informes, usuarios y ajustes.";
+                    color: Tema.texto-suave;
+                    font-size: 13px;
+                    wrap: word-wrap;
+                }
+            }
+            Tarjeta {
+                horizontal-stretch: 1;
+                relleno: 16px;
+                espacio: 4px;
+                Text { text: "EMPLEADO"; color: Tema.texto-suave; font-size: 11px; font-weight: 700; }
+                Text {
+                    text: "Vender, ver e imprimir tickets y dar entrada de mercancía. No puede anular, editar productos ni ver informes.";
+                    color: Tema.texto-suave;
+                    font-size: 13px;
+                    wrap: word-wrap;
+                }
+            }
+        }
+
+        Tarjeta {
+            relleno: 16px;
+            espacio: 6px;
+            HorizontalLayout {
+                spacing: 14px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 4px;
+                    Text {
+                        text: "CÓDIGO DE RECUPERACIÓN";
+                        color: Tienda.hay-codigo-recuperacion ? Tema.exito : Tema.aviso;
+                        font-size: 11px;
+                        font-weight: 700;
+                    }
+                    Text {
+                        text: Tienda.hay-codigo-recuperacion
+                            ? "Hay un código vigente. Sirve para que un administrador que olvide su PIN ponga uno nuevo. Si lo has perdido, genera otro: el anterior dejará de valer."
+                            : "No hay código. Si un administrador olvida su PIN no podrá recuperarlo. Genera uno y apúntalo en papel.";
+                        color: Tema.texto-suave;
+                        font-size: 13px;
+                        wrap: word-wrap;
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Boton {
+                        texto: Tienda.hay-codigo-recuperacion ? "Generar código nuevo" : "Generar código";
+                        primario: !Tienda.hay-codigo-recuperacion;
+                        clicked => { Tienda.generar-codigo-recuperacion(); }
+                    }
+                }
+            }
+        }
+
+        Tarjeta {
+            vertical-stretch: 1;
+            relleno: 8px;
+            espacio: 0px;
+
+            ListView {
+                vertical-stretch: 1;
+                for u in Tienda.usuarios : Rectangle {
+                    height: 60px;
+                    border-radius: 8px;
+                    background: fila.has-hover ? Tema.tarjeta-hover : transparent;
+                    fila := TouchArea { }
+
+                    HorizontalLayout {
+                        padding-left: 14px;
+                        padding-right: 14px;
+                        spacing: 14px;
+                        VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: 38px;
+                                height: 38px;
+                                border-radius: 19px;
+                                background: u.admin ? Tema.degradado : Tema.tarjeta-hover;
+                                Text {
+                                    width: parent.width;
+                                    height: parent.height;
+                                    text: u.inicial;
+                                    color: #ffffff;
+                                    font-size: 17px;
+                                    font-weight: 800;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                            }
+                        }
+                        Text {
+                            horizontal-stretch: 1;
+                            text: u.nombre + (u.id == Tienda.usuario-id ? "  (tú)" : "");
+                            color: Tema.texto;
+                            font-size: 15px;
+                            font-weight: 600;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            Insignia {
+                                texto: u.rol;
+                                tono: u.admin ? Tema.acento-2 : Tema.texto-suave;
+                                fondo: u.admin ? Tema.acento-2-suave : Tema.tarjeta-hover;
+                            }
+                        }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            alignment: end;
+                            Boton {
+                                min-height: 34px;
+                                texto: "Editar";
+                                clicked => {
+                                    root.sel-id = u.id;
+                                    root.f-nombre = u.nombre;
+                                    root.f-admin = u.admin;
+                                    root.f-pin = "";
+                                    root.f-pin2 = "";
+                                    root.editando = true;
+                                }
+                            }
+                            Boton {
+                                min-height: 34px;
+                                texto: "×";
+                                peligro: true;
+                                clicked => {
+                                    root.sel-id = u.id;
+                                    root.f-nombre = u.nombre;
+                                    root.borrando = true;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // --- Alta / edición ---
+    if root.editando : Modal {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        titulo: root.sel-id < 0 ? "Nuevo usuario" : "Editar usuario";
+
+        Campo {
+            etiqueta: "Nombre";
+            ayuda: "Ej. Ana";
+            texto <=> root.f-nombre;
+            init => { self.focus(); }
+        }
+        CheckBox {
+            text: "Administrador (acceso a todo)";
+            checked <=> root.f-admin;
+        }
+        HorizontalLayout {
+            spacing: 12px;
+            Campo {
+                etiqueta: root.sel-id < 0 ? "PIN (4 a 8 números)" : "PIN nuevo (vacío = no cambiar)";
+                ayuda: "••••";
+                ocultar: true;
+                texto <=> root.f-pin;
+            }
+            Campo {
+                etiqueta: "Repite el PIN";
+                ayuda: "••••";
+                ocultar: true;
+                texto <=> root.f-pin2;
+            }
+        }
+        HorizontalLayout {
+            spacing: 10px;
+            alignment: end;
+            Boton {
+                texto: "Cancelar";
+                clicked => { root.editando = false; }
+            }
+            Boton {
+                texto: "Guardar";
+                primario: true;
+                clicked => {
+                    if (Tienda.guardar-usuario(root.sel-id, root.f-nombre, root.f-admin, root.f-pin, root.f-pin2)) {
+                        root.editando = false;
+                    }
+                    root.f-pin = "";
+                    root.f-pin2 = "";
+                }
+            }
+        }
+    }
+
+    // --- Confirmar baja ---
+    if root.borrando : Modal {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        ancho: 420px;
+        titulo: "¿Dar de baja a " + root.f-nombre + "?";
+
+        Text {
+            text: "No podrá entrar en MONQUIN. Sus ventas anteriores se conservan con su nombre.";
+            color: Tema.texto-suave;
+            wrap: word-wrap;
+        }
+        HorizontalLayout {
+            spacing: 10px;
+            alignment: end;
+            Boton {
+                texto: "Cancelar";
+                clicked => { root.borrando = false; }
+            }
+            Boton {
+                texto: "Dar de baja";
+                peligro: true;
+                clicked => {
+                    Tienda.desactivar-usuario(root.sel-id);
+                    root.borrando = false;
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,66 @@
+// Estructuras que Rust envía a la interfaz.
+
+export struct ProductoUI {
+    id: int,
+    codigo: string,
+    nombre: string,
+    precio: string,       // con moneda, para mostrar
+    precio-edit: string,  // sin moneda, para el formulario
+    stock: int,
+}
+
+export struct LineaCarritoUI {
+    producto-id: int,
+    nombre: string,
+    cantidad: int,
+    precio: string,
+    subtotal: string,
+}
+
+export struct TicketUI {
+    id: int,
+    numero: string,
+    fecha: string,
+    total: string,
+    articulos: int,
+    anulado: bool,
+    vendedor: string,
+}
+
+export struct UsuarioUI {
+    id: int,
+    nombre: string,
+    inicial: string,
+    admin: bool,
+    rol: string,
+}
+
+// Una barra de la gráfica de ventas.
+export struct BarraUI {
+    etiqueta: string,         // eje: 05/12, dic 26…
+    valor: string,            // importe con moneda
+    detalle: string,          // nº de tickets
+    proporcion: float,        // 0..1 respecto a la barra más alta
+    mostrar-etiqueta: bool,   // con muchas barras solo se rotulan algunas
+}
+
+// Fila genérica de las listas de informes.
+export struct FilaInformeUI {
+    titulo: string,
+    detalle: string,
+    valor: string,
+    extra: string,
+}
+
+export struct AjustesUI {
+    negocio: string,
+    moneda: string,
+    ancho: string,
+    termica: bool,
+    destino: int,             // 0 = archivo de prueba, 1 = red, 2.. = impresoras de Windows
+    ip: string,
+    codificacion: int,        // 0 = PC858, 1 = Windows-1252
+    cortar: bool,
+    imprimir-al-cobrar: bool,
+    abrir-cajon: bool,
+}

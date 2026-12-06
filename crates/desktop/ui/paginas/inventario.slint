@@ -1,0 +1,292 @@
+// Pantalla de inventario: lista, alta, edición, entrada de stock y baja.
+import { LineEdit, ListView } from "std-widgets.slint";
+import { Tema } from "../tema.slint";
+import { Tienda } from "../tienda.slint";
+import { ProductoUI } from "../tipos.slint";
+import { Boton, Tarjeta, Campo, Modal } from "../componentes.slint";
+
+export component PaginaInventario inherits Rectangle {
+    property <bool> editando;
+    property <bool> entrada;
+    property <bool> borrando;
+    property <int> sel-id: -1;
+    property <string> sel-nombre;
+    property <string> f-codigo;
+    property <string> f-nombre;
+    property <string> f-precio;
+    property <string> f-stock;
+    property <string> f-cantidad;
+
+    VerticalLayout {
+        padding: 26px;
+        spacing: 16px;
+
+        HorizontalLayout {
+            spacing: 12px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 4px;
+                Text {
+                    text: "Inventario";
+                    color: Tema.texto;
+                    font-size: 28px;
+                    font-weight: 800;
+                }
+                Text {
+                    text: Tienda.productos.length + " productos";
+                    color: Tema.texto-suave;
+                    font-size: 13px;
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                LineEdit {
+                    width: 300px;
+                    placeholder-text: "Filtrar por código o nombre…";
+                    edited(texto) => { Tienda.filtrar-inventario(texto); }
+                }
+            }
+            if Tienda.es-admin : VerticalLayout {
+                alignment: center;
+                Boton {
+                    texto: "+ Nuevo producto";
+                    primario: true;
+                    clicked => {
+                        root.sel-id = -1;
+                        root.f-codigo = "";
+                        root.f-nombre = "";
+                        root.f-precio = "";
+                        root.f-stock = "0";
+                        root.editando = true;
+                    }
+                }
+            }
+        }
+
+        Tarjeta {
+            vertical-stretch: 1;
+            relleno: 8px;
+            espacio: 0px;
+
+            // Cabecera
+            HorizontalLayout {
+                height: 38px;
+                padding-left: 14px;
+                padding-right: 14px;
+                spacing: 12px;
+                Text { width: 170px; text: "CÓDIGO"; color: Tema.texto-suave; font-size: 11px; font-weight: 700; vertical-alignment: center; }
+                Text { horizontal-stretch: 1; text: "PRODUCTO"; color: Tema.texto-suave; font-size: 11px; font-weight: 700; vertical-alignment: center; }
+                Text { width: 120px; text: "PRECIO"; color: Tema.texto-suave; font-size: 11px; font-weight: 700; vertical-alignment: center; horizontal-alignment: right; }
+                Text { width: 80px; text: "STOCK"; color: Tema.texto-suave; font-size: 11px; font-weight: 700; vertical-alignment: center; horizontal-alignment: right; }
+                Rectangle { width: 260px; }
+            }
+            Rectangle {
+                height: 1px;
+                background: Tema.borde;
+            }
+
+            if Tienda.productos.length == 0 : Text {
+                height: 60px;
+                text: "Todavía no hay productos. Pulsa «+ Nuevo producto».";
+                color: Tema.texto-suave;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+
+            ListView {
+                vertical-stretch: 1;
+                for p in Tienda.productos : Rectangle {
+                    height: 54px;
+                    border-radius: 8px;
+                    background: fila.has-hover ? Tema.tarjeta-hover : transparent;
+
+                    fila := TouchArea { }
+
+                    HorizontalLayout {
+                        padding-left: 14px;
+                        padding-right: 14px;
+                        padding-top: 10px;
+                        padding-bottom: 10px;
+                        spacing: 12px;
+                        Text { width: 170px; text: p.codigo; color: Tema.texto-suave; font-size: 13px; vertical-alignment: center; overflow: elide; }
+                        Text { horizontal-stretch: 1; text: p.nombre; color: Tema.texto; font-size: 14px; font-weight: 600; vertical-alignment: center; overflow: elide; }
+                        Text { width: 120px; text: p.precio; color: Tema.texto; font-size: 14px; vertical-alignment: center; horizontal-alignment: right; }
+                        Text {
+                            width: 80px;
+                            text: p.stock;
+                            color: p.stock <= 0 ? Tema.peligro : (p.stock <= 5 ? Tema.aviso : Tema.exito);
+                            font-size: 15px;
+                            font-weight: 700;
+                            vertical-alignment: center;
+                            horizontal-alignment: right;
+                        }
+                        HorizontalLayout {
+                            width: 260px;
+                            spacing: 6px;
+                            alignment: end;
+                            Boton {
+                                min-height: 34px;
+                                texto: "+ Stock";
+                                clicked => {
+                                    root.sel-id = p.id;
+                                    root.sel-nombre = p.nombre;
+                                    root.f-cantidad = "";
+                                    root.entrada = true;
+                                }
+                            }
+                            if Tienda.es-admin : Boton {
+                                min-height: 34px;
+                                texto: "Editar";
+                                clicked => {
+                                    root.sel-id = p.id;
+                                    root.f-codigo = p.codigo;
+                                    root.f-nombre = p.nombre;
+                                    root.f-precio = p.precio-edit;
+                                    root.f-stock = p.stock;
+                                    root.editando = true;
+                                }
+                            }
+                            if Tienda.es-admin : Boton {
+                                min-height: 34px;
+                                texto: "×";
+                                peligro: true;
+                                clicked => {
+                                    root.sel-id = p.id;
+                                    root.sel-nombre = p.nombre;
+                                    root.borrando = true;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // --- Formulario alta / edición ---
+    if root.editando : Modal {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        titulo: root.sel-id < 0 ? "Nuevo producto" : "Editar producto";
+
+        Campo {
+            etiqueta: "Código o código de barras";
+            ayuda: "Ej. 7501234567890";
+            texto <=> root.f-codigo;
+            init => { self.focus(); }
+        }
+        Campo {
+            etiqueta: "Nombre";
+            ayuda: "Ej. Refresco cola 2L";
+            texto <=> root.f-nombre;
+        }
+        HorizontalLayout {
+            spacing: 12px;
+            Campo {
+                etiqueta: "Precio de venta";
+                ayuda: "Ej. 1,50";
+                texto <=> root.f-precio;
+            }
+            Campo {
+                etiqueta: "Stock (unidades)";
+                ayuda: "0";
+                texto <=> root.f-stock;
+            }
+        }
+        HorizontalLayout {
+            spacing: 10px;
+            alignment: end;
+            Boton {
+                texto: "Cancelar";
+                clicked => { root.editando = false; }
+            }
+            Boton {
+                texto: "Guardar";
+                primario: true;
+                clicked => {
+                    if (Tienda.guardar-producto(root.sel-id, root.f-codigo, root.f-nombre, root.f-precio, root.f-stock)) {
+                        root.editando = false;
+                    }
+                }
+            }
+        }
+    }
+
+    // --- Entrada de mercancía ---
+    if root.entrada : Modal {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        ancho: 400px;
+        titulo: "Entrada de stock";
+
+        Text {
+            text: root.sel-nombre;
+            color: Tema.texto-suave;
+            overflow: elide;
+        }
+        Campo {
+            etiqueta: "Unidades que entran";
+            ayuda: "Ej. 24";
+            texto <=> root.f-cantidad;
+            init => { self.focus(); }
+            aceptado => {
+                if (Tienda.entrada-stock(root.sel-id, root.f-cantidad)) {
+                    root.entrada = false;
+                }
+            }
+        }
+        HorizontalLayout {
+            spacing: 10px;
+            alignment: end;
+            Boton {
+                texto: "Cancelar";
+                clicked => { root.entrada = false; }
+            }
+            Boton {
+                texto: "Añadir";
+                primario: true;
+                clicked => {
+                    if (Tienda.entrada-stock(root.sel-id, root.f-cantidad)) {
+                        root.entrada = false;
+                    }
+                }
+            }
+        }
+    }
+
+    // --- Confirmar baja ---
+    if root.borrando : Modal {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        ancho: 420px;
+        titulo: "¿Dar de baja el producto?";
+
+        Text {
+            text: "«" + root.sel-nombre + "» dejará de aparecer en ventas e inventario. Los tickets antiguos se conservan.";
+            color: Tema.texto-suave;
+            wrap: word-wrap;
+        }
+        HorizontalLayout {
+            spacing: 10px;
+            alignment: end;
+            Boton {
+                texto: "Cancelar";
+                clicked => { root.borrando = false; }
+            }
+            Boton {
+                texto: "Dar de baja";
+                peligro: true;
+                clicked => {
+                    Tienda.desactivar-producto(root.sel-id);
+                    root.borrando = false;
+                }
+            }
+        }
+    }
+}

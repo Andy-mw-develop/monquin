@@ -1,0 +1,155 @@
+// Ventana de configuración de la conexión a PostgreSQL.
+import { Tema } from "tema.slint";
+import { Boton, Campo, Tarjeta } from "componentes.slint";
+
+export component ConfiguracionWindow inherits Window {
+    title: "MONQUIN · Configuración";
+    in property <image> icono: @image-url("icono.png");
+    icon: root.icono;
+    background: Tema.fondo;
+    default-font-family: "Segoe UI";
+    preferred-width: 660px;
+
+    in-out property <string> servidor;
+    in-out property <string> puerto;
+    in-out property <string> base;
+    in-out property <string> usuario;
+    in-out property <string> clave;
+    in-out property <string> clave-admin;
+    in-out property <string> mensaje;
+    in-out property <bool> es-error;
+    callback conectar();
+    callback crear();
+
+    VerticalLayout {
+        padding: 28px;
+        spacing: 18px;
+
+        HorizontalLayout {
+            spacing: 14px;
+            Image {
+                width: 48px;
+                height: 48px;
+                source: root.icono;
+            }
+            VerticalLayout {
+                alignment: center;
+                spacing: 2px;
+                Text {
+                    text: "Configurar MONQUIN";
+                    color: Tema.texto;
+                    font-size: 22px;
+                    font-weight: 800;
+                }
+                Text {
+                    text: "Conexión con la base de datos PostgreSQL. Solo se hace una vez.";
+                    color: Tema.texto-suave;
+                    font-size: 13px;
+                }
+            }
+        }
+
+        if root.mensaje != "" : Rectangle {
+            border-radius: 10px;
+            background: root.es-error ? Tema.peligro-suave : Tema.exito-suave;
+            border-width: 1px;
+            border-color: root.es-error ? Tema.peligro : Tema.exito;
+            VerticalLayout {
+                padding: 12px;
+                Text {
+                    text: root.mensaje;
+                    color: Tema.texto;
+                    wrap: word-wrap;
+                }
+            }
+        }
+
+        Tarjeta {
+            relleno: 18px;
+            espacio: 12px;
+            Text {
+                text: "Primera instalación";
+                color: Tema.texto;
+                font-size: 16px;
+                font-weight: 700;
+            }
+            Text {
+                text: "Escribe la contraseña del usuario «postgres» que elegiste al instalar PostgreSQL. MONQUIN creará su propia base de datos y la configurará automáticamente.";
+                color: Tema.texto-suave;
+                font-size: 13px;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                spacing: 10px;
+                Campo {
+                    horizontal-stretch: 1;
+                    etiqueta: "Contraseña de «postgres»";
+                    ocultar: true;
+                    texto <=> root.clave-admin;
+                    init => { self.focus(); }
+                    aceptado => { root.crear(); }
+                }
+                VerticalLayout {
+                    alignment: end;
+                    Boton {
+                        texto: "Crear base de datos";
+                        primario: true;
+                        clicked => { root.crear(); }
+                    }
+                }
+            }
+        }
+
+        Tarjeta {
+            relleno: 18px;
+            espacio: 12px;
+            Text {
+                text: "Conexión";
+                color: Tema.texto;
+                font-size: 16px;
+                font-weight: 700;
+            }
+            HorizontalLayout {
+                spacing: 10px;
+                Campo {
+                    horizontal-stretch: 3;
+                    etiqueta: "Servidor";
+                    texto <=> root.servidor;
+                }
+                Campo {
+                    horizontal-stretch: 1;
+                    etiqueta: "Puerto";
+                    texto <=> root.puerto;
+                }
+            }
+            HorizontalLayout {
+                spacing: 10px;
+                Campo {
+                    etiqueta: "Base de datos";
+                    texto <=> root.base;
+                }
+                Campo {
+                    etiqueta: "Usuario";
+                    texto <=> root.usuario;
+                }
+            }
+            HorizontalLayout {
+                spacing: 10px;
+                Campo {
+                    horizontal-stretch: 1;
+                    etiqueta: "Contraseña (si la base de datos ya existe)";
+                    ocultar: true;
+                    texto <=> root.clave;
+                    aceptado => { root.conectar(); }
+                }
+                VerticalLayout {
+                    alignment: end;
+                    Boton {
+                        texto: "Conectar";
+                        clicked => { root.conectar(); }
+                    }
+                }
+            }
+        }
+    }
+}

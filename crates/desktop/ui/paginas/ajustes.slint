@@ -1,0 +1,232 @@
+// Ajustes: datos del negocio e impresora de tickets (normal o térmica).
+import { CheckBox, ComboBox, ScrollView, Switch } from "std-widgets.slint";
+import { Tema } from "../tema.slint";
+import { Tienda } from "../tienda.slint";
+import { AjustesUI } from "../tipos.slint";
+import { Boton, Tarjeta, Campo } from "../componentes.slint";
+
+component Titulo inherits VerticalLayout {
+    in property <string> texto;
+    in property <string> ayuda;
+    spacing: 4px;
+    Text {
+        text: root.texto;
+        color: Tema.texto;
+        font-size: 17px;
+        font-weight: 700;
+    }
+    Text {
+        text: root.ayuda;
+        color: Tema.texto-suave;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+}
+
+export component PaginaAjustes inherits Rectangle {
+    property <string> negocio;
+    property <string> moneda;
+    property <string> ancho;
+    property <bool> termica;
+    property <int> destino;
+    property <string> ip;
+    property <int> codificacion;
+    property <bool> cortar;
+    property <bool> al-cobrar;
+    property <bool> cajon;
+
+    init => {
+        root.negocio = Tienda.ajustes.negocio;
+        root.moneda = Tienda.ajustes.moneda;
+        root.ancho = Tienda.ajustes.ancho;
+        root.termica = Tienda.ajustes.termica;
+        root.destino = Tienda.ajustes.destino;
+        root.ip = Tienda.ajustes.ip;
+        root.codificacion = Tienda.ajustes.codificacion;
+        root.cortar = Tienda.ajustes.cortar;
+        root.al-cobrar = Tienda.ajustes.imprimir-al-cobrar;
+        root.cajon = Tienda.ajustes.abrir-cajon;
+    }
+
+    function datos() -> AjustesUI {
+        return {
+            negocio: root.negocio,
+            moneda: root.moneda,
+            ancho: root.ancho,
+            termica: root.termica,
+            destino: root.destino,
+            ip: root.ip,
+            codificacion: root.codificacion,
+            cortar: root.cortar,
+            imprimir-al-cobrar: root.al-cobrar,
+            abrir-cajon: root.cajon,
+        };
+    }
+
+    sv := ScrollView {
+        width: 100%;
+        height: 100%;
+
+        content-width: self.visible-width;
+        content-height: contenido.preferred-height;
+
+        Rectangle {
+          width: sv.visible-width;
+          height: contenido.preferred-height;
+          contenido := VerticalLayout {
+            width: parent.width;
+            height: parent.height;
+            padding: 26px;
+            spacing: 16px;
+
+            HorizontalLayout {
+                spacing: 12px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 4px;
+                    Text {
+                        text: "Ajustes";
+                        color: Tema.texto;
+                        font-size: 28px;
+                        font-weight: 800;
+                    }
+                    Text {
+                        text: "Se guardan en este PC y valen para todos los usuarios.";
+                        color: Tema.texto-suave;
+                        font-size: 13px;
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Boton {
+                        texto: "Guardar ajustes";
+                        primario: true;
+                        clicked => { Tienda.guardar-ajustes(root.datos()); }
+                    }
+                }
+            }
+
+            Tarjeta {
+                relleno: 22px;
+                espacio: 14px;
+                Titulo {
+                    texto: "Negocio";
+                    ayuda: "Aparece en la cabecera de los tickets.";
+                }
+                HorizontalLayout {
+                    spacing: 12px;
+                    Campo {
+                        horizontal-stretch: 3;
+                        etiqueta: "Nombre del negocio";
+                        texto <=> root.negocio;
+                    }
+                    Campo {
+                        horizontal-stretch: 1;
+                        etiqueta: "Moneda";
+                        ayuda: "€";
+                        texto <=> root.moneda;
+                    }
+                    Campo {
+                        horizontal-stretch: 1;
+                        etiqueta: "Caracteres por línea";
+                        ayuda: "58 mm ≈ 32 · 80 mm ≈ 42–48";
+                        texto <=> root.ancho;
+                    }
+                }
+            }
+
+            Tarjeta {
+                relleno: 22px;
+                espacio: 14px;
+                Titulo {
+                    texto: "Impresora de tickets";
+                    ayuda: "Normal: imprime con la impresora predeterminada de Windows. Térmica: envía órdenes ESC/POS directamente (corte de papel, cajón portamonedas, letra grande).";
+                }
+                HorizontalLayout {
+                    spacing: 12px;
+                    Switch {
+                        text: root.termica ? "Impresora térmica de tickets (ESC/POS)" : "Impresora normal de Windows";
+                        checked <=> root.termica;
+                    }
+                }
+
+                if root.termica : VerticalLayout {
+                    spacing: 14px;
+                    HorizontalLayout {
+                        spacing: 12px;
+                        VerticalLayout {
+                            horizontal-stretch: 2;
+                            spacing: 6px;
+                            Text {
+                                text: "Dónde está la impresora";
+                                color: Tema.texto-suave;
+                                font-size: 12px;
+                                font-weight: 600;
+                            }
+                            ComboBox {
+                                model: Tienda.destinos;
+                                current-index <=> root.destino;
+                            }
+                        }
+                        if root.destino == 1 : Campo {
+                            horizontal-stretch: 1;
+                            etiqueta: "IP de la impresora";
+                            ayuda: "Ej. 192.168.1.50";
+                            texto <=> root.ip;
+                        }
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            spacing: 6px;
+                            Text {
+                                text: "Tabla de caracteres";
+                                color: Tema.texto-suave;
+                                font-size: 12px;
+                                font-weight: 600;
+                            }
+                            ComboBox {
+                                model: ["PC858 (Epson y compatibles)", "Windows-1252"];
+                                current-index <=> root.codificacion;
+                            }
+                        }
+                    }
+                    Text {
+                        text: root.destino == 0
+                            ? "Sin impresora: cada ticket se guarda como archivo .bin en la carpeta de tickets. Sirve para probar hasta que llegue la impresora."
+                            : root.destino == 1
+                            ? "Impresora conectada por cable de red o WiFi. Se usa el puerto 9100 (escribe IP:puerto si es otro)."
+                            : "Impresora USB instalada en Windows. Instala antes el controlador del fabricante.";
+                        color: Tema.texto-suave;
+                        font-size: 12px;
+                        wrap: word-wrap;
+                    }
+                    CheckBox {
+                        text: "Cortar el papel al terminar cada ticket";
+                        checked <=> root.cortar;
+                    }
+                    CheckBox {
+                        text: "Abrir el cajón portamonedas al cobrar";
+                        checked <=> root.cajon;
+                    }
+                    HorizontalLayout {
+                        spacing: 10px;
+                        alignment: start;
+                        Boton {
+                            texto: "Imprimir página de prueba";
+                            clicked => { Tienda.probar-impresora(root.datos()); }
+                        }
+                        Boton {
+                            texto: "Abrir cajón";
+                            clicked => { Tienda.abrir-cajon(root.datos()); }
+                        }
+                    }
+                }
+
+                CheckBox {
+                    text: "Imprimir el ticket automáticamente al cobrar";
+                    checked <=> root.al-cobrar;
+                }
+            }
+        }
+    }
+      }
+}

@@ -1,0 +1,378 @@
+// Informes: ventas por periodo con gráfica, productos más vendidos,
+// productos sin ventas, ventas por vendedor y valor del inventario.
+import { ScrollView } from "std-widgets.slint";
+import { Tema } from "../tema.slint";
+import { Tienda } from "../tienda.slint";
+import { BarraUI, FilaInformeUI } from "../tipos.slint";
+import { Boton, Tarjeta } from "../componentes.slint";
+
+component Cifra inherits Tarjeta {
+    in property <string> titulo;
+    in property <string> valor;
+    in property <string> nota;
+    in property <color> tono: Tema.acento-2;
+    horizontal-stretch: 1;
+    relleno: 18px;
+    espacio: 4px;
+    Text {
+        text: root.titulo;
+        color: Tema.texto-suave;
+        font-size: 11px;
+        font-weight: 700;
+    }
+    Text {
+        text: root.valor;
+        color: root.tono;
+        font-size: 26px;
+        font-weight: 800;
+        overflow: elide;
+    }
+    Text {
+        text: root.nota;
+        color: Tema.texto-suave;
+        font-size: 12px;
+        overflow: elide;
+    }
+}
+
+component Selector inherits Rectangle {
+    in property <string> texto;
+    in property <bool> activo;
+    callback clicked();
+    height: 36px;
+    border-radius: 9px;
+    background: root.activo ? Tema.acento : (ta.has-hover ? Tema.tarjeta-hover : transparent);
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        Text {
+            text: root.texto;
+            color: root.activo ? #ffffff : Tema.texto-suave;
+            font-size: 13px;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+component Barra inherits Rectangle {
+    in property <BarraUI> barra;
+    in property <length> alto-max;
+    in property <bool> marcada;
+    callback elegir();
+
+    VerticalLayout {
+        spacing: 6px;
+        Rectangle {
+            height: root.alto-max;
+            Rectangle {
+                width: min(parent.width * 0.72, 46px);
+                x: (parent.width - self.width) / 2;
+                height: root.barra.proporcion > 0 ? max(3px, root.barra.proporcion * (parent.height - 8px)) : 2px;
+                y: parent.height - self.height;
+                border-top-left-radius: 5px;
+                border-top-right-radius: 5px;
+                background: root.barra.proporcion <= 0 ? (root.marcada ? Tema.acento-2 : Tema.borde)
+                    : root.marcada ? Tema.acento-2 : Tema.barra;
+            }
+        }
+        Text {
+            height: 14px;
+            text: root.barra.mostrar-etiqueta ? root.barra.etiqueta : "";
+            color: root.marcada ? Tema.acento-2 : Tema.texto-suave;
+            font-size: 10px;
+            horizontal-alignment: center;
+            overflow: clip;
+        }
+    }
+
+    // Toda la columna responde al toque, no solo la barra (que puede medir 2 px).
+    TouchArea {
+        width: 100%;
+        height: 100%;
+        mouse-cursor: pointer;
+        clicked => { root.elegir(); }
+    }
+}
+
+component Lista inherits Tarjeta {
+    in property <string> titulo;
+    in property <string> ayuda;
+    in property <string> vacio;
+    in property <[FilaInformeUI]> filas;
+    in property <color> color-valor: Tema.texto;
+    horizontal-stretch: 1;
+    preferred-width: 100px;
+    relleno: 18px;
+    espacio: 8px;
+
+    Text {
+        text: root.titulo;
+        color: Tema.texto;
+        font-size: 16px;
+        font-weight: 700;
+    }
+    Text {
+        text: root.ayuda;
+        color: Tema.texto-suave;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+    if root.filas.length == 0 : Text {
+        text: root.vacio;
+        color: Tema.texto-suave;
+        font-size: 13px;
+        height: 40px;
+        vertical-alignment: center;
+    }
+    for f[i] in root.filas : Rectangle {
+        height: 46px;
+        border-radius: 8px;
+        background: Math.mod(i, 2) == 0 ? Tema.panel : transparent;
+        HorizontalLayout {
+            padding-left: 10px;
+            padding-right: 10px;
+            spacing: 10px;
+            Text {
+                width: 22px;
+                text: i + 1;
+                color: Tema.texto-suave;
+                font-size: 12px;
+                vertical-alignment: center;
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                Text {
+                    text: f.titulo;
+                    color: Tema.texto;
+                    font-size: 13px;
+                    font-weight: 600;
+                    overflow: elide;
+                }
+                Text {
+                    text: f.detalle;
+                    color: Tema.texto-suave;
+                    font-size: 11px;
+                    overflow: elide;
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                Text {
+                    text: f.valor;
+                    color: root.color-valor;
+                    font-size: 14px;
+                    font-weight: 700;
+                    horizontal-alignment: right;
+                }
+                Text {
+                    text: f.extra;
+                    color: Tema.texto-suave;
+                    font-size: 11px;
+                    horizontal-alignment: right;
+                }
+            }
+        }
+    }
+    Rectangle { vertical-stretch: 1; }
+}
+
+export component PaginaInformes inherits Rectangle {
+    // Barra elegida (-1 = la última, que es hoy / esta semana / este mes).
+    property <int> sel: -1;
+    property <int> indice: (root.sel < 0 || root.sel >= Tienda.informe-barras.length) ? Tienda.informe-barras.length - 1 : root.sel;
+    property <BarraUI> elegida: Tienda.informe-barras[root.indice];
+
+    sv := ScrollView {
+        width: 100%;
+        height: 100%;
+
+        content-width: self.visible-width;
+        content-height: contenido.preferred-height;
+
+        Rectangle {
+          width: sv.visible-width;
+          height: contenido.preferred-height;
+          contenido := VerticalLayout {
+            width: parent.width;
+            height: parent.height;
+            padding: 26px;
+            spacing: 16px;
+
+            HorizontalLayout {
+                spacing: 12px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 4px;
+                    Text {
+                        text: "Informes";
+                        color: Tema.texto;
+                        font-size: 28px;
+                        font-weight: 800;
+                    }
+                    Text {
+                        text: Tienda.informe-titulo + " · los tickets anulados no cuentan";
+                        color: Tema.texto-suave;
+                        font-size: 13px;
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Boton {
+                        texto: "Exportar a Excel";
+                        primario: true;
+                        clicked => { Tienda.exportar-excel(); }
+                    }
+                }
+            }
+
+            // Periodo
+            HorizontalLayout {
+                alignment: start;
+                Rectangle {
+                    background: Tema.tarjeta;
+                    border-radius: 12px;
+                    border-width: 1px;
+                    border-color: Tema.borde;
+                    HorizontalLayout {
+                        padding: 4px;
+                        spacing: 4px;
+                        Selector { texto: "7 días"; activo: Tienda.informe-periodo == 0; clicked => { root.sel = -1; Tienda.cargar-informes(0); } }
+                        Selector { texto: "30 días"; activo: Tienda.informe-periodo == 1; clicked => { root.sel = -1; Tienda.cargar-informes(1); } }
+                        Selector { texto: "12 semanas"; activo: Tienda.informe-periodo == 2; clicked => { root.sel = -1; Tienda.cargar-informes(2); } }
+                        Selector { texto: "12 meses"; activo: Tienda.informe-periodo == 3; clicked => { root.sel = -1; Tienda.cargar-informes(3); } }
+                    }
+                }
+            }
+
+            // Cifras del periodo
+            HorizontalLayout {
+                spacing: 14px;
+                Cifra { titulo: "VENTAS"; valor: Tienda.informe-total; nota: Tienda.informe-anulados; }
+                Cifra { titulo: "TICKETS"; valor: Tienda.informe-tickets; nota: "sin contar anulados"; tono: Tema.texto; }
+                Cifra { titulo: "TICKET MEDIO"; valor: Tienda.informe-medio; nota: "gasto por cliente"; tono: Tema.texto; }
+                Cifra { titulo: "ARTÍCULOS VENDIDOS"; valor: Tienda.informe-articulos; nota: "unidades"; tono: Tema.texto; }
+            }
+
+            // Gráfica
+            Rectangle {
+                background: Tema.tarjeta;
+                border-radius: Tema.radio;
+                border-width: 1px;
+                border-color: Tema.borde;
+              VerticalLayout {
+                padding: 20px;
+                spacing: 14px;
+                HorizontalLayout {
+                    Text {
+                        horizontal-stretch: 1;
+                        text: "Ventas · toca una barra para ver su importe";
+                        color: Tema.texto;
+                        font-size: 16px;
+                        font-weight: 700;
+                    }
+                    Text {
+                        text: root.elegida.etiqueta + "   ";
+                        color: Tema.texto-suave;
+                        font-size: 13px;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: root.elegida.valor;
+                        color: Tema.acento-2;
+                        font-size: 18px;
+                        font-weight: 800;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: "   " + root.elegida.detalle;
+                        color: Tema.texto-suave;
+                        font-size: 13px;
+                        vertical-alignment: center;
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 3px;
+                    for b[i] in Tienda.informe-barras : Barra {
+                        horizontal-stretch: 1;
+                        barra: b;
+                        marcada: i == root.indice;
+                        elegir => { root.sel = i; }
+                        alto-max: 220px;
+                    }
+                }
+              }
+            }
+
+            // Productos
+            HorizontalLayout {
+                spacing: 14px;
+                alignment: stretch;
+                Lista {
+                    titulo: "Más vendidos";
+                    ayuda: "Por unidades vendidas en el periodo.";
+                    vacio: "No hay ventas en este periodo.";
+                    filas: Tienda.informe-top;
+                }
+                Lista {
+                    titulo: "Sin ventas";
+                    ayuda: "Productos que no se han vendido en el periodo, primero los que más dinero tienen parado.";
+                    vacio: "Todos los productos se han vendido. ¡Bien!";
+                    filas: Tienda.informe-sin-ventas;
+                    color-valor: Tema.aviso;
+                }
+            }
+
+            Lista {
+                titulo: "Cambios de precio";
+                ayuda: "Los últimos cambios del precio de venta en el periodo, con quién los hizo.";
+                vacio: "No se ha cambiado ningún precio en este periodo.";
+                filas: Tienda.informe-precios;
+                color-valor: Tema.acento-2;
+            }
+            HorizontalLayout {
+                spacing: 14px;
+                alignment: stretch;
+                Lista {
+                    titulo: "Por vendedor";
+                    ayuda: "Lo que ha cobrado cada usuario en el periodo.";
+                    vacio: "No hay ventas en este periodo.";
+                    filas: Tienda.informe-vendedores;
+                }
+                Tarjeta {
+                    horizontal-stretch: 1;
+                    preferred-width: 100px;
+                    relleno: 18px;
+                    espacio: 8px;
+                    Text {
+                        text: "Inventario ahora";
+                        color: Tema.texto;
+                        font-size: 16px;
+                        font-weight: 700;
+                    }
+                    Text {
+                        text: "Valor del stock a precio de venta.";
+                        color: Tema.texto-suave;
+                        font-size: 12px;
+                    }
+                    Text {
+                        text: Tienda.inventario-valor;
+                        color: Tema.acento-2;
+                        font-size: 30px;
+                        font-weight: 800;
+                    }
+                    Text { text: Tienda.inventario-unidades; color: Tema.texto; font-size: 13px; }
+                    Text { text: Tienda.inventario-productos; color: Tema.texto; font-size: 13px; }
+                    Text { text: Tienda.inventario-agotados; color: Tema.peligro; font-size: 13px; }
+                    Rectangle { vertical-stretch: 1; }
+                }
+            }
+        }
+    }
+      }
+}

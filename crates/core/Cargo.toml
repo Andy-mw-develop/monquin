@@ -1,0 +1,32 @@
+[package]
+name = "monquin-core"
+version.workspace = true
+edition.workspace = true
+description = "Lógica de negocio y acceso a datos de MONQUIN (compartida por el escritorio y la web para celulares)"
+
+[dependencies]
+sqlx = { version = "0.8", default-features = false, features = [
+    "runtime-tokio",
+    "postgres",
+    "chrono",
+    "migrate",
+    "macros",
+    "derive",
+] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+thiserror = "2"
+# Cifrado de los PIN de los usuarios.
+argon2 = "0.5"
+# Zona horaria del PC (para que «hoy» sea el día local y no el de UTC).
+iana-time-zone = "0.1"
+# Configuración en C:\ProgramData\MONQUIN\config.env
+dotenvy = "0.15"
+# Informes en Excel (.xlsx)
+rust_xlsxwriter = { version = "0.105", features = ["chrono"] }
+
+# Impresión directa (RAW) a impresoras térmicas instaladas en Windows.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Graphics_Printing", "Win32_Security"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }

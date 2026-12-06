@@ -1,0 +1,217 @@
+// Componentes visuales reutilizables.
+import { LineEdit } from "std-widgets.slint";
+import { Tema } from "tema.slint";
+
+export component Boton inherits Rectangle {
+    in property <string> texto;
+    in property <bool> primario;
+    in property <bool> peligro;
+    in property <bool> habilitado: true;
+    in property <length> tam-fuente: 14px;
+    callback clicked();
+
+    min-height: 40px;
+    border-radius: 10px;
+    background: !root.habilitado ? Tema.tarjeta
+        : root.primario ? (ta.has-hover ? Tema.acento-hover : Tema.acento)
+        : root.peligro ? (ta.has-hover ? Tema.peligro : Tema.peligro-suave)
+        : (ta.has-hover ? Tema.tarjeta-hover : Tema.tarjeta);
+    border-width: (root.primario || root.peligro) ? 0px : 1px;
+    border-color: Tema.borde;
+    opacity: root.habilitado ? 1 : 0.45;
+    animate background { duration: 120ms; }
+
+    HorizontalLayout {
+        padding-left: 18px;
+        padding-right: 18px;
+        alignment: center;
+        Text {
+            text: root.texto;
+            font-size: root.tam-fuente;
+            font-weight: 600;
+            vertical-alignment: center;
+            color: (root.peligro && !ta.has-hover) ? Tema.peligro : #ffffff;
+        }
+    }
+
+    ta := TouchArea {
+        enabled: root.habilitado;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component BotonMini inherits Rectangle {
+    in property <string> texto;
+    in property <bool> peligro;
+    callback clicked();
+
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: ta.has-hover ? (root.peligro ? Tema.peligro-suave : Tema.tarjeta-hover) : Tema.tarjeta;
+    border-width: 1px;
+    border-color: Tema.borde;
+
+    Text {
+        width: parent.width;
+        height: parent.height;
+        text: root.texto;
+        color: root.peligro ? Tema.peligro : Tema.texto;
+        font-size: 16px;
+        font-weight: 700;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component Tarjeta inherits Rectangle {
+    in property <length> relleno: 16px;
+    in property <length> espacio: 10px;
+    background: Tema.tarjeta;
+    border-radius: Tema.radio;
+    border-width: 1px;
+    border-color: Tema.borde;
+
+    VerticalLayout {
+        padding: root.relleno;
+        spacing: root.espacio;
+        @children
+    }
+}
+
+export component Insignia inherits Rectangle {
+    in property <string> texto;
+    in property <color> tono;
+    in property <color> fondo;
+    height: 24px;
+    border-radius: 12px;
+    background: root.fondo;
+
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        Text {
+            text: root.texto;
+            color: root.tono;
+            font-size: 12px;
+            font-weight: 700;
+            vertical-alignment: center;
+        }
+    }
+}
+
+export component NavItem inherits Rectangle {
+    in property <string> icono;
+    in property <string> texto;
+    in property <bool> activo;
+    callback clicked();
+
+    height: 46px;
+    border-radius: 10px;
+    background: root.activo ? Tema.tarjeta-hover : (ta.has-hover ? Tema.tarjeta : transparent);
+    animate background { duration: 120ms; }
+
+    Rectangle {
+        x: 0;
+        y: (parent.height - self.height) / 2;
+        width: 4px;
+        height: 22px;
+        border-radius: 2px;
+        background: root.activo ? Tema.acento : transparent;
+    }
+
+    HorizontalLayout {
+        padding-left: 16px;
+        spacing: 12px;
+        Text {
+            width: 22px;
+            horizontal-alignment: center;
+            text: root.icono;
+            font-size: 16px;
+            vertical-alignment: center;
+            color: root.activo ? Tema.acento-2 : Tema.texto-suave;
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: root.texto;
+            font-size: 15px;
+            font-weight: root.activo ? 700 : 500;
+            vertical-alignment: center;
+            color: root.activo ? Tema.texto : Tema.texto-suave;
+        }
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// Campo de formulario con etiqueta.
+export component Campo inherits Rectangle {
+    in property <string> etiqueta;
+    in property <string> ayuda;
+    in-out property <string> texto;
+    in property <bool> ocultar;   // campo de contraseña
+    callback aceptado();
+    forward-focus: entrada;
+
+    VerticalLayout {
+        spacing: 6px;
+        Text {
+            text: root.etiqueta;
+            color: Tema.texto-suave;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        entrada := LineEdit {
+            text <=> root.texto;
+            placeholder-text: root.ayuda;
+            input-type: root.ocultar ? InputType.password : InputType.text;
+            accepted => { root.aceptado(); }
+        }
+    }
+}
+
+// Ventana modal centrada sobre un fondo oscurecido.
+export component Modal inherits Rectangle {
+    in property <string> titulo;
+    in property <length> ancho: 460px;
+    background: #05060acc;
+
+    // Bloquea los clics a lo que hay detrás.
+    TouchArea { }
+
+    Rectangle {
+        width: min(root.ancho, root.width - 40px);
+        height: min(contenido.preferred-height, root.height - 40px);
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        background: Tema.panel;
+        border-radius: 18px;
+        border-width: 1px;
+        border-color: Tema.borde;
+        drop-shadow-blur: 40px;
+        drop-shadow-color: #00000099;
+
+        contenido := VerticalLayout {
+            width: parent.width;
+            height: parent.height;
+            padding: 24px;
+            spacing: 16px;
+            Text {
+                text: root.titulo;
+                color: Tema.texto;
+                font-size: 20px;
+                font-weight: 700;
+            }
+            @children
+        }
+    }
+}

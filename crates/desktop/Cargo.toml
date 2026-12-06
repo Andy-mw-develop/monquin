@@ -1,0 +1,22 @@
+[package]
+name = "monquin-desktop"
+version.workspace = true
+edition.workspace = true
+description = "MONQUIN para Windows: punto de venta e inventario"
+
+[[bin]]
+name = "monquin"
+path = "src/main.rs"
+
+[dependencies]
+monquin-core = { path = "../core" }
+slint = "1"
+tokio = { version = "1", features = ["rt-multi-thread"] }
+getrandom = "0.3"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+# Diálogo de «Guardar como» para el Excel.
+rfd = "0.15"
+
+[build-dependencies]
+slint-build = "1"
+winresource = "0.1"

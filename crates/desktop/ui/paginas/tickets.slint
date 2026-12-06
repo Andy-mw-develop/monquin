@@ -1,0 +1,145 @@
+// Historial de tickets.
+import { ListView } from "std-widgets.slint";
+import { Tema } from "../tema.slint";
+import { Tienda } from "../tienda.slint";
+import { Boton, Tarjeta, Insignia } from "../componentes.slint";
+
+component Resumen inherits Tarjeta {
+    in property <string> titulo;
+    in property <string> valor;
+    relleno: 18px;
+    espacio: 4px;
+    Text {
+        text: root.titulo;
+        color: Tema.texto-suave;
+        font-size: 12px;
+        font-weight: 700;
+    }
+    Text {
+        text: root.valor;
+        color: Tema.acento-2;
+        font-size: 28px;
+        font-weight: 800;
+    }
+}
+
+export component PaginaTickets inherits Rectangle {
+    VerticalLayout {
+        padding: 26px;
+        spacing: 16px;
+
+        HorizontalLayout {
+            spacing: 12px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 4px;
+                Text {
+                    text: "Tickets";
+                    color: Tema.texto;
+                    font-size: 28px;
+                    font-weight: 800;
+                }
+                Text {
+                    text: Tienda.es-admin ? "Pulsa un ticket para verlo, imprimirlo o anularlo." : "Pulsa un ticket para verlo o imprimirlo.";
+                    color: Tema.texto-suave;
+                    font-size: 13px;
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                Boton {
+                    texto: "Actualizar";
+                    clicked => { Tienda.cargar-tickets(); }
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 16px;
+            Resumen {
+                titulo: "VENTAS DE HOY";
+                valor: Tienda.ventas-hoy;
+            }
+            Resumen {
+                titulo: "TICKETS DE HOY";
+                valor: Tienda.tickets-hoy;
+            }
+        }
+
+        Tarjeta {
+            vertical-stretch: 1;
+            relleno: 8px;
+            espacio: 0px;
+
+            HorizontalLayout {
+                height: 38px;
+                padding-left: 14px;
+                padding-right: 14px;
+                spacing: 12px;
+                Text { width: 110px; text: "Nº"; color: Tema.texto-suave; font-size: 11px; font-weight: 700; vertical-alignment: center; }
+                Text { horizontal-stretch: 1; text: "FECHA"; color: Tema.texto-suave; font-size: 11px; font-weight: 700; vertical-alignment: center; }
+                Text { width: 150px; text: "VENDEDOR"; color: Tema.texto-suave; font-size: 11px; font-weight: 700; vertical-alignment: center; }
+                Text { width: 100px; text: "ARTÍCULOS"; color: Tema.texto-suave; font-size: 11px; font-weight: 700; vertical-alignment: center; horizontal-alignment: right; }
+                Text { width: 140px; text: "TOTAL"; color: Tema.texto-suave; font-size: 11px; font-weight: 700; vertical-alignment: center; horizontal-alignment: right; }
+                Rectangle { width: 110px; }
+            }
+            Rectangle {
+                height: 1px;
+                background: Tema.borde;
+            }
+
+            if Tienda.tickets.length == 0 : Text {
+                height: 60px;
+                text: "Aún no hay ventas registradas.";
+                color: Tema.texto-suave;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+
+            ListView {
+                vertical-stretch: 1;
+                for t in Tienda.tickets : Rectangle {
+                    height: 50px;
+                    border-radius: 8px;
+                    background: fila.has-hover ? Tema.tarjeta-hover : transparent;
+
+                    fila := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { Tienda.ver-ticket(t.id); }
+                    }
+
+                    HorizontalLayout {
+                        padding-left: 14px;
+                        padding-right: 14px;
+                        spacing: 12px;
+                        Text { width: 110px; text: t.numero; color: Tema.texto; font-size: 14px; font-weight: 700; vertical-alignment: center; }
+                        Text { horizontal-stretch: 1; text: t.fecha; color: Tema.texto-suave; font-size: 14px; vertical-alignment: center; }
+                        Text { width: 150px; text: t.vendedor; color: Tema.texto-suave; font-size: 14px; vertical-alignment: center; overflow: elide; }
+                        Text { width: 100px; text: t.articulos; color: Tema.texto; font-size: 14px; vertical-alignment: center; horizontal-alignment: right; }
+                        Text {
+                            width: 140px;
+                            text: t.total;
+                            color: t.anulado ? Tema.texto-suave : Tema.texto;
+                            font-size: 15px;
+                            font-weight: 700;
+                            vertical-alignment: center;
+                            horizontal-alignment: right;
+                        }
+                        HorizontalLayout {
+                            width: 110px;
+                            alignment: end;
+                            VerticalLayout {
+                                alignment: center;
+                                Insignia {
+                                    texto: t.anulado ? "Anulado" : "Pagado";
+                                    tono: t.anulado ? Tema.peligro : Tema.exito;
+                                    fondo: t.anulado ? Tema.peligro-suave : Tema.exito-suave;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

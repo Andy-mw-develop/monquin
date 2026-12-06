@@ -1,0 +1,33 @@
+// Paleta y medidas de toda la aplicación. Cambia aquí los colores.
+// Colores de la marca (ver marca/generar_logo.py): azul marino #1d2a4a y rojo #c8102e.
+export global Tema {
+    // Fondos: azul marino muy oscuro, de más oscuro a más claro.
+    out property <color> fondo: #0b1120;
+    out property <color> panel: #111a2e;
+    out property <color> tarjeta: #18233b;
+    out property <color> tarjeta-hover: #22304d;
+    out property <color> borde: #2a3a5c;
+    out property <color> texto: #eef1f7;
+    out property <color> texto-suave: #8d9ab5;
+
+    // Acción principal (Cobrar, Guardar, menú activo): rojo de la marca.
+    out property <color> acento: #c8102e;
+    out property <color> acento-hover: #de2343;
+    // Cifras destacadas y selección: azul claro (familia del azul marino).
+    out property <color> acento-2: #7fa6ff;
+    out property <color> acento-2-suave: #7fa6ff26;
+
+    out property <color> exito: #22c55e;
+    out property <color> exito-suave: #22c55e26;
+    out property <color> aviso: #f59e0b;
+    out property <color> aviso-suave: #f59e0b26;
+    // Peligro (anular, dar de baja) algo más anaranjado que el rojo de la marca.
+    out property <color> peligro: #ff6347;
+    out property <color> peligro-suave: #ff634726;
+
+    // Tarjeta «Ventas de hoy» y avatares de administrador.
+    out property <brush> degradado: @linear-gradient(135deg, #1d2a4a 0%, #8f1027 100%);
+    // Barras de la gráfica de ventas.
+    out property <brush> barra: @linear-gradient(180deg, #e0213f 0%, #9e0c24 100%);
+    out property <length> radio: 14px;
+}

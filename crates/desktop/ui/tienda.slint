@@ -1,0 +1,101 @@
+// Puente entre la interfaz y Rust: datos que se muestran y acciones disponibles.
+import { ProductoUI, LineaCarritoUI, TicketUI, UsuarioUI, BarraUI, FilaInformeUI, AjustesUI } from "tipos.slint";
+
+export global Tienda {
+    // Marca: genérica por defecto; Rust la cambia si hay una propia en C:\ProgramData\MONQUIN\marca.
+    in-out property <image> logo: @image-url("logo.png");
+    in-out property <image> icono: @image-url("icono.png");
+
+    // Avisos (toast)
+    in-out property <string> mensaje;
+    in-out property <bool> mensaje-es-error;
+
+    // Resumen del día
+    in-out property <string> ventas-hoy;
+    in-out property <int> tickets-hoy;
+
+    // --- Sesión ---
+    in-out property <bool> hay-usuarios: true;
+    in-out property <[UsuarioUI]> usuarios;
+    in-out property <int> usuario-id: -1;          // -1 = nadie ha entrado
+    in-out property <string> usuario-nombre;
+    in-out property <bool> es-admin;
+    callback iniciar-sesion(int, string) -> bool;              // id, PIN
+    callback crear-primer-admin(string, string, string) -> bool; // nombre, PIN, repetir PIN
+    callback cerrar-sesion();
+
+    // --- Recuperación del PIN de administrador ---
+    in-out property <bool> hay-codigo-recuperacion;
+    in-out property <string> codigo-recuperacion;   // se enseña una sola vez
+    in-out property <bool> mostrar-codigo;
+    callback recuperar-pin(int, string, string, string) -> bool;  // id, código, PIN nuevo, repetir
+    callback generar-codigo-recuperacion();
+
+    // --- Venta ---
+    in-out property <[ProductoUI]> resultados;
+    in-out property <[LineaCarritoUI]> carrito;
+    in-out property <string> total;
+    in-out property <int> articulos;
+    callback buscar(string);
+    callback agregar-por-codigo(string);
+    callback agregar(int);
+    callback cambiar-cantidad(int, int);   // índice, +1 / -1
+    callback quitar(int);                  // índice
+    callback vaciar-carrito();
+    callback cobrar();
+
+    // --- Inventario ---
+    in-out property <[ProductoUI]> productos;
+    callback filtrar-inventario(string);
+    // id (-1 = nuevo), código, nombre, precio, stock. Devuelve true si se guardó.
+    callback guardar-producto(int, string, string, string, string) -> bool;
+    callback entrada-stock(int, string) -> bool;
+    callback desactivar-producto(int);
+
+    // --- Tickets ---
+    in-out property <[TicketUI]> tickets;
+    callback cargar-tickets();
+    callback ver-ticket(int);
+    callback anular-ticket(int);
+    callback imprimir-ticket(int);
+
+    // Vista previa del ticket
+    in-out property <bool> mostrar-ticket;
+    in-out property <string> ticket-texto;
+    in-out property <int> ticket-id;
+    in-out property <bool> ticket-anulado;
+
+    // --- Informes (solo administradores) ---
+    in-out property <int> informe-periodo: 1;      // 0 = 7 días, 1 = 30 días, 2 = 12 semanas, 3 = 12 meses
+    in-out property <string> informe-titulo;
+    in-out property <[BarraUI]> informe-barras;
+    in-out property <string> informe-total;
+    in-out property <string> informe-tickets;
+    in-out property <string> informe-medio;
+    in-out property <string> informe-articulos;
+    in-out property <string> informe-anulados;
+    in-out property <[FilaInformeUI]> informe-top;
+    in-out property <[FilaInformeUI]> informe-sin-ventas;
+    in-out property <[FilaInformeUI]> informe-vendedores;
+    in-out property <[FilaInformeUI]> informe-precios;
+    in-out property <string> inventario-valor;
+    in-out property <string> inventario-unidades;
+    in-out property <string> inventario-productos;
+    in-out property <string> inventario-agotados;
+    callback cargar-informes(int);
+    callback exportar-excel();
+
+    // --- Usuarios (solo administradores) ---
+    callback cargar-usuarios();
+    // id (-1 = nuevo), nombre, administrador, PIN, repetir PIN (vacíos = no cambiar)
+    callback guardar-usuario(int, string, bool, string, string) -> bool;
+    callback desactivar-usuario(int);
+
+    // --- Ajustes (solo administradores) ---
+    in-out property <AjustesUI> ajustes;
+    in-out property <[string]> destinos;           // opciones de impresora
+    callback cargar-ajustes();
+    callback guardar-ajustes(AjustesUI) -> bool;
+    callback probar-impresora(AjustesUI);
+    callback abrir-cajon(AjustesUI);
+}

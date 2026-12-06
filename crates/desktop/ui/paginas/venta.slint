@@ -1,0 +1,272 @@
+// Pantalla de caja: búsqueda de productos + ticket en curso.
+import { LineEdit, ListView } from "std-widgets.slint";
+import { Tema } from "../tema.slint";
+import { Tienda } from "../tienda.slint";
+import { ProductoUI, LineaCarritoUI } from "../tipos.slint";
+import { Boton, BotonMini, Tarjeta, Insignia } from "../componentes.slint";
+
+component FilaProducto inherits Rectangle {
+    in property <ProductoUI> producto;
+    callback clicked();
+
+    height: 58px;
+    border-radius: 10px;
+    background: ta.has-hover ? Tema.tarjeta-hover : transparent;
+    animate background { duration: 100ms; }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 14px;
+
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            horizontal-stretch: 1;
+            Text {
+                text: root.producto.nombre;
+                color: Tema.texto;
+                font-size: 15px;
+                font-weight: 600;
+                overflow: elide;
+            }
+            Text {
+                text: root.producto.codigo;
+                color: Tema.texto-suave;
+                font-size: 12px;
+                overflow: elide;
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            Insignia {
+                texto: root.producto.stock <= 0 ? "Agotado" : "Stock " + root.producto.stock;
+                tono: root.producto.stock <= 0 ? Tema.peligro : (root.producto.stock <= 5 ? Tema.aviso : Tema.exito);
+                fondo: root.producto.stock <= 0 ? Tema.peligro-suave : (root.producto.stock <= 5 ? Tema.aviso-suave : Tema.exito-suave);
+            }
+        }
+
+        Text {
+            min-width: 110px;
+            text: root.producto.precio;
+            color: Tema.texto;
+            font-size: 16px;
+            font-weight: 700;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+        }
+    }
+}
+
+component FilaCarrito inherits Rectangle {
+    in property <LineaCarritoUI> linea;
+    in property <int> indice;
+
+    height: 62px;
+    border-radius: 10px;
+    background: Tema.panel;
+
+    HorizontalLayout {
+        padding: 14px;
+        padding-top: 14px;
+        padding-bottom: 14px;
+        spacing: 8px;
+
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            spacing: 2px;
+            Text {
+                text: root.linea.nombre;
+                color: Tema.texto;
+                font-size: 14px;
+                font-weight: 600;
+                overflow: elide;
+            }
+            Text {
+                text: root.linea.precio + " c/u";
+                color: Tema.texto-suave;
+                font-size: 12px;
+            }
+        }
+
+        BotonMini {
+            texto: "−";
+            clicked => { Tienda.cambiar-cantidad(root.indice, -1); }
+        }
+        Text {
+            min-width: 30px;
+            text: root.linea.cantidad;
+            color: Tema.texto;
+            font-size: 16px;
+            font-weight: 700;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+        BotonMini {
+            texto: "+";
+            clicked => { Tienda.cambiar-cantidad(root.indice, 1); }
+        }
+        Text {
+            min-width: 96px;
+            text: root.linea.subtotal;
+            color: Tema.texto;
+            font-size: 15px;
+            font-weight: 700;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+        }
+        BotonMini {
+            texto: "×";
+            peligro: true;
+            clicked => { Tienda.quitar(root.indice); }
+        }
+    }
+}
+
+export component PaginaVenta inherits Rectangle {
+    forward-focus: busqueda;
+
+    HorizontalLayout {
+        padding: 26px;
+        spacing: 22px;
+
+        // Izquierda: buscador y resultados
+        VerticalLayout {
+            horizontal-stretch: 3;
+            spacing: 14px;
+
+            Text {
+                text: "Nueva venta";
+                color: Tema.texto;
+                font-size: 28px;
+                font-weight: 800;
+            }
+            Text {
+                text: "Escanea el código de barras o escribe para buscar. Enter añade el producto.";
+                color: Tema.texto-suave;
+                font-size: 13px;
+            }
+
+            busqueda := LineEdit {
+                height: 46px;
+                font-size: 16px;
+                placeholder-text: "Buscar por código o nombre…";
+                init => { self.focus(); }
+                edited(texto) => { Tienda.buscar(texto); }
+                accepted(texto) => {
+                    Tienda.agregar-por-codigo(texto);
+                    self.text = "";
+                    Tienda.buscar("");
+                }
+            }
+
+            Tarjeta {
+                vertical-stretch: 1;
+                relleno: 8px;
+
+                if Tienda.resultados.length == 0 : Text {
+                    text: "No hay productos. Añádelos en Inventario.";
+                    color: Tema.texto-suave;
+                    horizontal-alignment: center;
+                }
+                ListView {
+                    for p in Tienda.resultados : FilaProducto {
+                        producto: p;
+                        clicked => {
+                            Tienda.agregar(p.id);
+                            busqueda.focus();
+                        }
+                    }
+                }
+            }
+        }
+
+        // Derecha: ticket actual
+        Tarjeta {
+            horizontal-stretch: 2;
+            min-width: 400px;
+            relleno: 20px;
+            espacio: 14px;
+
+            HorizontalLayout {
+                Text {
+                    text: "Ticket actual";
+                    color: Tema.texto;
+                    font-size: 20px;
+                    font-weight: 700;
+                }
+                Text {
+                    text: Tienda.articulos + " artículos";
+                    color: Tema.texto-suave;
+                    font-size: 13px;
+                    horizontal-alignment: right;
+                    vertical-alignment: center;
+                }
+            }
+
+            if Tienda.carrito.length == 0 : Text {
+                text: "Añade productos desde la izquierda.";
+                color: Tema.texto-suave;
+                font-size: 13px;
+            }
+            ListView {
+                vertical-stretch: 1;
+                for l[i] in Tienda.carrito : FilaCarrito {
+                    linea: l;
+                    indice: i;
+                }
+            }
+
+            Rectangle {
+                height: 1px;
+                background: Tema.borde;
+            }
+
+            HorizontalLayout {
+                Text {
+                    text: "TOTAL";
+                    color: Tema.texto-suave;
+                    font-size: 14px;
+                    font-weight: 700;
+                    vertical-alignment: center;
+                }
+                Text {
+                    text: Tienda.total;
+                    color: Tema.acento-2;
+                    font-size: 36px;
+                    font-weight: 800;
+                    horizontal-alignment: right;
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 10px;
+                Boton {
+                    texto: "Vaciar";
+                    peligro: true;
+                    habilitado: Tienda.carrito.length > 0;
+                    clicked => {
+                        Tienda.vaciar-carrito();
+                        busqueda.focus();
+                    }
+                }
+                Boton {
+                    horizontal-stretch: 1;
+                    min-height: 54px;
+                    texto: "Cobrar";
+                    tam-fuente: 17px;
+                    primario: true;
+                    habilitado: Tienda.carrito.length > 0;
+                    clicked => { Tienda.cobrar(); }
+                }
+            }
+        }
+    }
+}

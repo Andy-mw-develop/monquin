@@ -1,0 +1,21 @@
+# Compilación e instaladores
+/target
+/dist
+
+# Contraseñas y configuración local (nunca subir)
+.env
+.env.*
+!.env.example
+*.env
+
+# Datos generados
+/tickets
+*.xlsx
+*.bin
+
+# Marca propia del negocio (logo, icono): cada uno pone la suya
+/marca/propia/
+
+# Python
+__pycache__/
+.venv/
